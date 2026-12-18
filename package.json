@@ -28,6 +28,8 @@
     "node": ">=22"
   },
   "scripts": {
+    "arena:build": "npm run build && node examples/arena/prepare.mjs && npm --prefix examples/arena/.game ci --ignore-scripts --no-audit --no-fund && npm --prefix examples/arena/.game run build && node examples/arena/.game/check.mjs",
+    "arena:serve": "python examples/arena/serve.py",
     "build": "tsc -p tsconfig.build.json",
     "prepare": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.browser.json",

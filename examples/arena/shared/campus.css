@@ -1,0 +1,212 @@
+#profHud {
+  position: fixed;
+  z-index: 18;
+  top: 15%;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  pointer-events: none;
+  width: min(92vw, 600px);
+  font: 600 16px/1.45 system-ui;
+  color: white;
+}
+#profHud div:not(:empty) {
+  width: fit-content;
+  margin: 6px auto;
+  padding: 7px 15px;
+  background: #071618ed;
+  border-radius: 6px;
+}
+#profHud #guide {
+  color: #ffd367;
+  border: 1px solid #ffc040;
+  font: 700 16px monospace;
+  white-space: pre;
+}
+#profHud #voiceState {
+  font-size: 14px;
+  color: #8cffdb;
+}
+#profDialog {
+  color: white;
+  background: #102229;
+  border: 1px solid #ffc040;
+  border-radius: 12px;
+  width: min(90vw, 390px);
+  padding: 24px;
+  font: 16px/1.45 system-ui;
+}
+#profDialog::backdrop {
+  background: #010a1199;
+}
+#profDialog input {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  margin: 15px 0;
+  color: white;
+  background: #071618;
+  border: 1px solid #719392;
+}
+#profDialog button {
+  background: #ffd367;
+  padding: 12px 18px;
+  margin-right: 10px;
+  border: 0;
+  border-radius: 5px;
+  color: #071618;
+  cursor: pointer;
+}
+.lobby-panel {
+  max-height: 94dvh;
+  overflow-y: auto;
+}
+#profDialog {
+  width: min(94vw, 480px);
+  max-height: 92dvh;
+  overflow: auto;
+  background: #0d191e;
+  border-color: var(--npc);
+  box-shadow: 0 20px 70px #000b;
+}
+#profDialog header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  color: var(--npc);
+  font-size: 20px;
+}
+#profDialog p {
+  color: #c6d6d6;
+  font-size: 14px;
+}
+#profDialog button {
+  font: 600 14px system-ui;
+  min-height: 44px;
+  background: var(--npc);
+  margin: 0;
+  padding: 10px 14px;
+}
+#profDialog .dismiss,
+#profDialog #forgetKey {
+  background: transparent;
+  color: #c9dcde;
+}
+#profDialog button:hover,
+#profDialog button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 1px;
+}
+#profDialog #places {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+#profDialog #places button {
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  align-items: center;
+  text-align: left;
+  background: #18282e;
+  color: #effafa;
+  border-left: 3px solid var(--tone);
+  font-size: 16px;
+}
+#places b,
+#places em {
+  color: var(--tone);
+  font: 700 15px monospace;
+}
+#places small,
+#directory > small {
+  display: block;
+  color: #a8bec1;
+  font: 13px/1.45 system-ui;
+}
+#choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+#profDialog #choices button {
+  color: var(--npc);
+  background: #22343a;
+}
+#profDialog #result,
+#profDialog [role='alert'] {
+  color: #ffdc91;
+  margin-top: 8px;
+}
+#profDialog form {
+  margin-top: 16px;
+  border-top: 1px solid #405459;
+  padding-top: 16px;
+}
+#profDialog #note {
+  font-size: 13px;
+}
+#profDialog input {
+  font-size: 16px;
+}
+#profHud #campusHint {
+  font: 13px monospace;
+  color: #c3d6d9;
+}
+#profHud #gear {
+  position: fixed;
+  bottom: 22%;
+  left: 2vw;
+  color: #61cdff;
+}
+#profHud {
+  transform: none;
+  left: 0;
+  width: 100%;
+  top: 12%;
+  font-size: 15px;
+}
+#profHud #speech {
+  max-width: min(580px, 93vw);
+}
+#campusPA:not(:empty) {
+  position: fixed;
+  z-index: 16;
+  bottom: 18%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #1b102dfa;
+  color: #f1d0ff;
+  padding: 10px 18px;
+  font: 700 14px system-ui;
+  border-left: 3px solid #df85ff;
+  pointer-events: none;
+}
+.partyBit {
+  position: fixed;
+  z-index: 24;
+  left: 50%;
+  top: 83%;
+  width: 7px;
+  height: 13px;
+  pointer-events: none;
+}
+@media (max-width: 700px) {
+  #profHud #guide {
+    font-size: 12px;
+  }
+  #profHud {
+    top: 17%;
+  }
+  #profDialog {
+    padding: 14px;
+  }
+}
+#profDialog [hidden] {
+  display: none !important;
+}
+#toast {
+  top: auto;
+  bottom: 26%;
+  pointer-events: none;
+}

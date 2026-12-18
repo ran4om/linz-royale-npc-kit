@@ -1,0 +1,98 @@
+diff --git a/index.html b/index.html
+index e7cb98b..a3a0e6c 100644
+--- a/index.html
++++ b/index.html
+@@ -43,3 +43,3 @@
+         <button id="startButton" class="primary-button"><span>ENTER ARENA</span><span class="button-arrow">↗</span></button>
+-        <div class="lobby-foot"><span>WASD MOVE · MOUSE AIM · CLICK FIRE · Q ABILITY</span><span>OPENGEOWORLD-INSPIRED MAP / PROCEDURAL BUILD</span></div>
++        <div class="lobby-foot"><span>WASD MOVE · MOUSE AIM · CLICK FIRE · Q ABILITY</span><span>N DIRECTORY · V TALK NEARBY</span></div>
+       </section>
+@@ -73,3 +73,2 @@
+     </div>
+-    <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+     <script type="module" src="./src/main.js"></script>
+diff --git a/src/main.js b/src/main.js
+index eca615b..aea392a 100644
+--- a/src/main.js
++++ b/src/main.js
+@@ -1,3 +1,6 @@
+-import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+-import { PointerLockControls } from 'https://unpkg.com/three@0.160.0/examples/jsm/controls/PointerLockControls.js';
++import {setupCampus,report,recordShot,recordHit,recordEvent} from './shared/campus.js';
++import {constrain} from './shared/directions.js';
++import {bulletin,unlockSound} from './shared/campusActions.js';
++import * as THREE from 'three';
++import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
+ import { createJKUMap } from './jkuMap.js';
+@@ -53,3 +56,35 @@ function addFeed(msg){const div=document.createElement('div');div.innerHTML=`<sp
+ function formatTime(s){const m=Math.floor(s/60).toString().padStart(2,'0'),sec=Math.floor(s%60).toString().padStart(2,'0');return `${m}:${sec}`;}
+-function startGame(){if(started)return;started=true;$('#lobby').classList.add('hidden');$('#hud').classList.remove('hidden');buildWorld();spawnEnemies();updateAbilityHud();network=new RoomNetwork('linz-01',(msg)=>{if(msg.type==='hello'){addFeed('A new coder joined the room.');network.send({type:'state',x:camera.position.x,z:camera.position.z,yaw:camera.rotation.y});}if(msg.type==='state')updatePeer(msg);if(msg.type==='bye')removePeer(msg.id);});network.connect();addFeed('You dropped into the JKU perimeter. Good luck.');controls.lock();}
++let shield=0,ram=false
++function grant(item){
++  if(health<=0||ended)return {ok:false,message:'Match over'}
++  const deny=message=>({ok:false,message})
++  let message
++  if(item==='espresso_heal'){
++    if(health>=100)return deny('Already at full health')
++    const gain=Math.min(30,100-health)
++    health+=gain; updateHealth()
++    message='Espresso · +'+Math.round(gain)+' HP'
++  }else if(item==='ammo_pack'){
++    if(ammo>=30)return deny('Magazine already full')
++    const gain=Math.min(12,30-ammo)
++    ammo+=gain; $('#ammo').textContent=ammo+' / ∞'
++    message='Ammo · +'+gain+(gain===1?' round':' rounds')
++  }else if(item==='shield_cell'){
++    if(shield>0)return deny('Shield already active')
++    shield=25
++    message='Shield online · 25 HP'
++  }else if(item==='ram_module'){
++    if(ram)return deny('RAM already installed')
++    ram=true
++    message='RAM installed · future cooldowns shortened by 20%'
++  }else return deny('Unknown supply')
++  return {ok:true,message}
++}
++function damage(amount){
++  const absorbed=Math.min(shield,amount)
++  shield-=absorbed
++  health=Math.max(0,health-(amount-absorbed))
++  updateHealth()
++}
++function startGame(){if(started)return;started=true;$('#lobby').classList.add('hidden');$('#hud').classList.remove('hidden');buildWorld();unlockSound();setupCampus(world,controls,move,{grant,terminals,toast,blocked:()=>hackActive||ended});spawnEnemies();updateAbilityHud();network=new RoomNetwork('linz-01',(msg)=>{if(msg.type==='hello'){addFeed('A new coder joined the room.');network.send({type:'state',x:camera.position.x,z:camera.position.z,yaw:camera.rotation.y});}if(msg.type==='state')updatePeer(msg);if(msg.type==='bye')removePeer(msg.id);});network.connect();addFeed('You dropped into the JKU perimeter. Good luck.');controls.lock();}
+
+@@ -62,5 +97,12 @@ function removePeer(id){const peer=peers.get(id);if(peer){world.remove(peer.grou
+
+-function shoot(){if(!started||ended||hackActive||ammo<=0)return;ammo--;$('#ammo').textContent=`${ammo} / ∞`;const origin=camera.position.clone();const dir=new THREE.Vector3();camera.getWorldDirection(dir);raycaster.set(origin,dir);const hits=raycaster.intersectObjects(enemies.flatMap(e=>e.group.children),true);if(hits.length){const target=enemies.find(e=>e.group===hits[0].object.parent||e.group.children.includes(hits[0].object));if(target&&target.alive){target.hp--;showHit();if(target.hp<=0){target.alive=false;target.group.visible=false;kills++;addFeed(`You outplayed ${target.name}. +1 frag.`);toast('COMMIT ACCEPTED · +1 FRAG');}else showHit();}}}
++function shoot(){if(!started||ended||hackActive||ammo<=0)return;recordShot();ammo--;$('#ammo').textContent=`${ammo} / ∞`;const origin=camera.position.clone();const dir=new THREE.Vector3();camera.getWorldDirection(dir);raycaster.set(origin,dir);const hits=raycaster.intersectObjects(enemies.flatMap(e=>e.group.children),true);if(hits.length){const target=enemies.find(e=>e.group===hits[0].object.parent||e.group.children.includes(hits[0].object));if(target&&target.alive){recordHit();target.hp--;showHit();if(target.hp<=0){target.alive=false;target.group.visible=false;kills++;recordEvent(target.name+' eliminated',target.group.position)
++ if(kills===1)bulletin('First elimination · '+target.name+' is out!',true)
++ if(kills===3)bulletin('Final three · you and two bots!',true)
++ addFeed(`You outplayed ${target.name}. +1 frag.`);toast('COMMIT ACCEPTED · +1 FRAG');}else showHit();}}}
+ function showHit(){const h=$('#hitMarker');h.style.opacity='1';setTimeout(()=>h.style.opacity='0',120);}
+-function useAbility(){if(!started||ended||hackActive)return;const a=abilities[selectedAbility];const status=$('#abilityStatus');if(status.dataset.cooldown==='1'){toast('ABILITY COMPILING…');return}if(selectedAbility==='swarm'){for(let i=0;i<3;i++){const d=cyl('drone',[camera.position.x+(Math.random()-.5)*2,2+Math.random(),camera.position.z-2],.18,.5,mats.acid,{segments:8});d.userData.life=3;d.userData.v=new THREE.Vector3((Math.random()-.5)*.8,.1,-.8);world.add(d);d.userData.drone=true;}toast('AGENT SWARM DEPLOYED');addFeed('You forked three agents into the arena.');}else if(selectedAbility==='firewall'){const dir=new THREE.Vector3();camera.getWorldDirection(dir);const p=camera.position.clone().add(dir.multiplyScalar(4));const wall=box('firewall',[p.x,2,p.z],[7,4,.25],mats.orange);wall.rotation.y=camera.rotation.y;wall.userData.life=8;toast('FIREWALL LIVE · 8s');}else{const dir=new THREE.Vector3();camera.getWorldDirection(dir);camera.position.add(dir.multiplyScalar(9));toast('REFACTOR DASH');}status.dataset.cooldown='1';let cd=a.cooldown;const tick=()=>{cd-=1;status.textContent=`COOLDOWN · ${cd}s`;if(cd<=0){status.dataset.cooldown='0';status.textContent=`READY · ${a.charges} CHARGES`;}else setTimeout(tick,1000)};setTimeout(tick,1000);}
++function useAbility(){if(!started||ended||hackActive)return;const a=abilities[selectedAbility];const status=$('#abilityStatus');if(status.dataset.cooldown==='1'){toast('ABILITY COMPILING…');return}if(selectedAbility==='swarm'){for(let i=0;i<3;i++){const d=cyl('drone',[camera.position.x+(Math.random()-.5)*2,2+Math.random(),camera.position.z-2],.18,.5,mats.acid,{segments:8});d.userData.life=3;d.userData.v=new THREE.Vector3((Math.random()-.5)*.8,.1,-.8);world.add(d);d.userData.drone=true;}toast('AGENT SWARM DEPLOYED');addFeed('You forked three agents into the arena.');}else if(selectedAbility==='firewall'){const dir=new THREE.Vector3();camera.getWorldDirection(dir);const p=camera.position.clone().add(dir.multiplyScalar(4));const wall=box('firewall',[p.x,2,p.z],[7,4,.25],mats.orange);wall.rotation.y=camera.rotation.y;wall.userData.life=8;toast('FIREWALL LIVE · 8s');}else{const dir=new THREE.Vector3();camera.getWorldDirection(dir);for(let step=0;step<30;step++){
++ const old=camera.position.clone()
++ camera.position.addScaledVector(dir,.3)
++ constrain(camera.position,old)
++}toast('REFACTOR DASH');}status.dataset.cooldown='1';let cd=a.cooldown*(ram ? .8 : 1);const tick=()=>{cd-=1;status.textContent=`COOLDOWN · ${Math.ceil(cd)}s`;if(cd<=0){status.dataset.cooldown='0';status.textContent=`READY · ${a.charges} CHARGES`;}else setTimeout(tick,Math.min(1,cd)*1000)};setTimeout(tick,1000);}
+ function nearestTerminal(){let best=null,dist=4;for(const t of terminals){const d=t.position.distanceTo(camera.position);if(d<dist){dist=d;best=t;}}return best;}
+@@ -70,6 +112,11 @@ function updateHealth(){$('#healthValue').textContent=Math.round(health);$('#hea
+ function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.add('hidden'),1800);}
+-function endGame(win){if(ended)return;ended=true;controls.unlock();$('#hud').classList.add('hidden');$('#resultModal').classList.remove('hidden');$('#resultTitle').textContent=win?'YOU SHIPPED.':'BUILD FAILED.';$('#resultCopy').textContent=win?'The campus will remember this commit.':'Your branch was terminated. Fork, patch, retry.';$('#resultStats').innerHTML=`<div class="result-stat"><strong>${kills}</strong>FRAGS</div><div class="result-stat"><strong>${Math.round(codeBoost)}%</strong>BOOST</div><div class="result-stat"><strong>${formatTime(elapsed)}</strong>UPTIME</div>`;}
+-function update(dt){if(!started||ended)return;elapsed+=dt;zoneElapsed+=dt;$('#timer').textContent=formatTime(Math.max(0,480-elapsed));const zoneLeft=Math.max(0,80-zoneElapsed);$('#zoneTimer').textContent=formatTime(zoneLeft);$('#zoneBar').style.width=`${Math.max(0,zoneLeft/80*100)}%`;if(elapsed>=480){endGame(true);return;}if(zoneElapsed>80){const r=80-Math.min(58,(zoneElapsed-80)*.035);const d=Math.hypot(camera.position.x,camera.position.z);if(d>r){health-=dt*2;updateHealth();}const ring=world.getObjectByName('safe-ring');if(ring)ring.scale.set(r/80,r/80,r/80);}
++function endGame(win){if(ended)return;ended=true;report({elapsed,health,ammo,kills,enemies,camera,selectedAbility,ended,shield,ram});controls.unlock();$('#hud').classList.add('hidden');$('#resultModal').classList.remove('hidden');$('#resultTitle').textContent=win?'YOU SHIPPED.':'BUILD FAILED.';$('#resultCopy').textContent=win?'The campus will remember this commit.':'Your branch was terminated. Fork, patch, retry.';$('#resultStats').innerHTML=`<div class="result-stat"><strong>${kills}</strong>FRAGS</div><div class="result-stat"><strong>${Math.round(codeBoost)}%</strong>BOOST</div><div class="result-stat"><strong>${formatTime(elapsed)}</strong>UPTIME</div>`;}
++function update(dt){if(!started||ended)return;const last=elapsed;elapsed+=dt;zoneElapsed+=dt;
++ if(last<50&&elapsed>=50)bulletin('30 seconds until the ring shrinks',true)
++ if(last<80&&elapsed>=80)bulletin('Bass drop! The ring is shrinking.',true)
++ if(last<450&&elapsed>=450)bulletin('Last 30 seconds · stay inside the ring',true)
++ $('#timer').textContent=formatTime(Math.max(0,480-elapsed));const zoneLeft=Math.max(0,80-zoneElapsed);$('#zoneTimer').textContent=formatTime(zoneLeft);$('#zoneBar').style.width=`${Math.max(0,zoneLeft/80*100)}%`;if(elapsed>=480){endGame(true);return;}if(zoneElapsed>80){const r=80-Math.min(58,(zoneElapsed-80)*.035);const d=Math.hypot(camera.position.x,camera.position.z);if(d>r){damage(dt*2);}const ring=world.getObjectByName('safe-ring');if(ring)ring.scale.set(r/80,r/80,r/80);}
+   // movement
+-  const dir=new THREE.Vector3(Number(move.r)-Number(move.l),0,Number(move.b)-Number(move.f));if(dir.length())dir.normalize();const speed=10;const forward=new THREE.Vector3();camera.getWorldDirection(forward);forward.y=0;forward.normalize();const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0)).normalize();vel.set(0,0,0).addScaledVector(forward,dir.z*speed).addScaledVector(right,dir.x*speed);camera.position.addScaledVector(vel,dt);camera.position.y=2.2;camera.position.x=THREE.MathUtils.clamp(camera.position.x,-88,88);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-68,68);
++  const dir=new THREE.Vector3(Number(move.r)-Number(move.l),0,Number(move.f)-Number(move.b));if(dir.length())dir.normalize();const speed=10;const forward=new THREE.Vector3();camera.getWorldDirection(forward);forward.y=0;forward.normalize();const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0)).normalize();vel.set(0,0,0).addScaledVector(forward,dir.z*speed).addScaledVector(right,dir.x*speed);const previous=camera.position.clone();camera.position.addScaledVector(vel,dt);constrain(camera.position,previous);camera.position.y=2.2;camera.position.x=THREE.MathUtils.clamp(camera.position.x,-88,88);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-68,68);
++  if(ended)return; report({elapsed,health,ammo,kills,enemies,camera,selectedAbility,ended,shield,ram});
+   // drones and loot
+@@ -78,3 +125,3 @@ function update(dt){if(!started||ended)return;elapsed+=dt;zoneElapsed+=dt;$('#ti
+   // bots wander and shoot occasional
+-  enemies.forEach(e=>{if(!e.alive)return;const to=camera.position.clone().sub(e.group.position);to.y=0;const dist=to.length();if(dist<32){e.group.lookAt(camera.position.x,e.group.position.y,camera.position.z);e.shoot-=dt;if(e.shoot<0){e.shoot=3+Math.random()*2;if(Math.random()<.42){health-=4;updateHealth();toast(`${e.name} hit your branch`);}}}else{e.group.position.x+=Math.sin(elapsed*.3+e.group.position.z)*dt*.3;}});
++  enemies.forEach(e=>{if(!e.alive)return;const to=camera.position.clone().sub(e.group.position);to.y=0;const dist=to.length();if(dist<32){e.group.lookAt(camera.position.x,e.group.position.y,camera.position.z);e.shoot-=dt;if(e.shoot<0){e.shoot=3+Math.random()*2;if(Math.random()<.42){damage(4);recordEvent(e.name+' landed a shot',e.group.position);toast(`${e.name} hit your branch`);}}}else{e.group.position.x+=Math.sin(elapsed*.3+e.group.position.z)*dt*.3;}});
+   const t=nearestTerminal();if(t&&!hackActive){$('#interactPrompt').classList.remove('hidden');$('#promptText').textContent='HACK TERMINAL';}else $('#interactPrompt').classList.add('hidden');

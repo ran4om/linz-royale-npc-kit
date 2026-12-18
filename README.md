@@ -11,6 +11,12 @@ Either way, the game sees the same typed `NpcAction`s.
 
 ## Quick start (2 minutes)
 
+For the [playable 3D campus example](examples/arena/README.md), use a sibling
+`jku-code-clash` checkout, then run `npm ci`, `npm run arena:build` and
+`npm run arena:serve`. Open http://localhost:8000, enter the arena, press **N** for
+directions and **V** at the counter. This example uses a local WebRTC session
+relay separate from the WebSocket bridge below.
+
 ```bash
 npm install
 npm test                 # 28 tests: cooldown gate, fallback brain, tools, bridge, relay (mock + fake OpenAI)
