@@ -147,3 +147,15 @@ test('snapshotFromGameWorld maps the game digest', () => {
   assert.equal(snap.campusNodes[0]?.hackedBy, 'heisenbug');
   assert.equal(snap.nearbyEvents[0]?.timeSec, 190);
 });
+
+test('resolveLandmark: ids, names, aliases, accents, no substring false positives', async () => {
+  const { resolveLandmark } = await import('../src/index.js');
+  assert.equal(resolveLandmark('Kepler Gebäude')?.id, 'kepler');
+  assert.equal(resolveLandmark('keplergebaude')?.id ?? null, null);
+  assert.equal(resolveLandmark('the tnf tower')?.id, 'tnf');
+  assert.equal(resolveLandmark('Schloss')?.id, 'castle');
+  assert.equal(resolveLandmark('teichwerk')?.id, 'teichwerk');
+  assert.equal(resolveLandmark('Teich')?.id, 'pond');
+  assert.equal(resolveLandmark('split'), null);
+  assert.equal(resolveLandmark(''), null);
+});

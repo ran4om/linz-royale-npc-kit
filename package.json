@@ -29,6 +29,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "prepare": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.browser.json",
     "test": "tsc -p tsconfig.build.json && tsc -p tsconfig.test.json && node --test \".test-build/test/*.test.js\"",
     "relay": "npm run build && node examples/realtime-relay-server.mjs",

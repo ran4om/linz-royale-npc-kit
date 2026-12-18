@@ -112,10 +112,12 @@ export function resolveLandmark(query: string, extra: readonly CampusLandmark[] 
   for (const lm of all) {
     if (norm(lm.id) === q || norm(lm.name) === q || lm.aliases.some((a) => norm(a) === q)) return lm;
   }
+  // Loose pass: whole-word containment either way ("the tnf tower" -> TNF, "science" -> Science Park).
+  const padded = ` ${q} `;
+  const containsWord = (hay: string, word: string) => word.length >= 2 && ` ${hay} `.includes(` ${word} `);
   for (const lm of all) {
-    if (norm(lm.name).includes(q) || q.includes(norm(lm.id)) || lm.aliases.some((a) => q.includes(norm(a)))) {
-      return lm;
-    }
+    const words = [norm(lm.id.replace(/_/g, ' ')), norm(lm.name), ...lm.aliases.map(norm)];
+    if (words.some((w) => padded.includes(` ${w} `) || containsWord(w, q))) return lm;
   }
   return null;
 }
